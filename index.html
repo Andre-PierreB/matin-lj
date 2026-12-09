@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.7 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille -->
+<!-- Le matin de LJ · v1.8 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -331,7 +331,7 @@ function render(){
   L.appendChild(el);
   if(i===c&&s.chrono){const ch=document.createElement("div");ch.className="chrono";
    if(ph===0){const b=document.createElement("button");b.className="go";b.textContent="Ouverte";b.onclick=()=>setPh(1);ch.appendChild(b)}
-   else if(ph===1){ch.innerHTML='<span class="ctime" id="ct" style="color:var(--muted)">0:00</span>';const b=document.createElement("button");b.className="go";b.textContent="Chaude, go";b.onclick=()=>setPh(2);ch.appendChild(b)}
+   else if(ph===1){ch.innerHTML='<span class="ctime" id="ct" style="color:var(--muted)">0:00</span>';const b=document.createElement("button");b.className="go";b.textContent="Chaude ? GO";b.onclick=()=>setPh(2);ch.appendChild(b)}
    else{const bo=showerLen-SHOWER;ch.innerHTML='<span class="ctime" id="ct">'+mmss(showerLen)+'</span><span class="cph">max'+(bo>0?'<br><b style="color:var(--go)">bonus +'+mmss(bo)+'</b>':'')+'</span>'}
    L.appendChild(ch)}
  });
