@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.6 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille -->
+<!-- Le matin de LJ · v1.7 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -380,7 +380,7 @@ function nightMode(){const n=nowMin();if(TEST)return false;if(evening())return n
 function skyStage(c,n){if(!schoolFor(new Date()))return n>=19*60?0:n>=17*60?1:5;if(evening())return n>=19*60?0:n>=17*60?1:5;
  if(c==="w")return n<off()?0:1;if(c===-1)return 5;return [2,3,3,4,4][c]}
 function buildDays(){const D=$("days");D.innerHTML="";
- [1,2,3,4,5,6,0].forEach(d=>{const r=document.createElement("div");r.className="drow";r.innerHTML="<span>"+DN[d]+"</span>";
+ [1,2,3,4,5].forEach(d=>{const r=document.createElement("div");r.className="drow";r.innerHTML="<span>"+DN[d]+"</span>";
   const sel=document.createElement("select");[["420","École 8h10"],["470","École 9h"],["0","Pas d'école"]].forEach(o=>{const op=document.createElement("option");op.value=o[0];op.textContent=o[1];sel.appendChild(op)});
   sel.value=String(sched[d]||0);
   sel.onchange=()=>{const v=+sel.value;if(v)sched[d]=v;else delete sched[d];put("matin-jours",sched);
