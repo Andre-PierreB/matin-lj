@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.1 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" -->
+<!-- Le matin de LJ · v1.2 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -67,6 +67,10 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 .papab.off{opacity:.45;cursor:default;text-decoration:line-through}
 .schrow{display:flex;gap:8px;flex-basis:100%;width:100%}
 .schrow .papab{flex:1 1 0;width:auto;min-width:0}
+.wake .minirow{margin-top:4px}
+.wake:not(.done) .minirow .papab{font-size:13px;font-weight:500;padding:7px 8px;border:1px dashed rgba(26,34,0,.35);border-radius:999px;margin-top:6px}
+.wake:not(.done) .minirow .papab{white-space:nowrap}
+.wake:not(.done) .minirow .papab.on{border:1.5px solid var(--go-ink);background:rgba(26,34,0,.08);color:var(--go-ink);font-weight:700}
 .schrow .papab.fx{flex:0 0 auto;padding-left:16px;padding-right:16px}
 .medals{margin:0 0 20px;text-align:center}
 .medals .rt{display:block;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
@@ -280,14 +284,13 @@ function render(){
   const sr=document.createElement("div");sr.className="schrow";const st=schTomorrow();
   [[420,"École 8h10"],[470,"École 9h"]].forEach(o=>{const x=document.createElement("button");x.className="papab"+(st.base===o[0]?" on":"");x.textContent=o[1];x.onclick=()=>setSchool(o[0]);sr.appendChild(x)});
   W.appendChild(sr);
-  const fr=document.createElement("div");fr.className="schrow";
-  const fa=document.createElement("button");fa.className="papab"+(st.f?" on":"");fa.textContent=st.f?"Fourche +"+st.f+"h":"Fourche ? +1h";fa.onclick=()=>addFourche(1);fr.appendChild(fa);
+  const fr=document.createElement("div");fr.className="schrow minirow";
+  const fa=document.createElement("button");fa.className="papab"+(st.f?" on":"");fa.textContent=st.f?"Fourche +"+st.f+"h":"Fourche ?";fa.onclick=()=>addFourche(1);fr.appendChild(fa);
   if(st.f){if(st.f<3){const fp=document.createElement("button");fp.className="papab fx";fp.textContent="+1h";fp.onclick=()=>addFourche(1);fr.appendChild(fp)}
-   const fx=document.createElement("button");fx.className="papab fx";fx.textContent="Annuler";fx.onclick=()=>addFourche(-9);fr.appendChild(fx)}
-  W.appendChild(fr);
+   const fx=document.createElement("button");fx.className="papab fx";fx.textContent="×";fx.setAttribute("aria-label","Annuler la fourche");fx.onclick=()=>addFourche(-9);fr.appendChild(fx)}
   const pb=document.createElement("button");pb.className="papab"+(papaTomorrow()?" on":"")+(papaUsed()?" off":"");
-  pb.textContent=papaUsed()?"Papa à Dries : déjà pris cette semaine":papaTomorrow()?"Papa me conduit à Dries demain · +10":"Papa me conduit à Dries demain ?";
-  pb.onclick=togglePapa;W.appendChild(pb)}
+  pb.textContent=papaUsed()?"Dries : pris cette semaine":papaTomorrow()?"Dries +10 min":"Papa à Dries ?";
+  pb.onclick=togglePapa;fr.appendChild(pb);W.appendChild(fr)}
  else if(!schoolFor(new Date())||evening()){W.className="";W.innerHTML=""}
  else if(done.w==null){W.className="wake";W.innerHTML='<div class="wl">RÉVEIL '+hm(off())+'</div>';
   const b=document.createElement("button");b.textContent="Je suis debout";b.onclick=markWake;W.appendChild(b)}
