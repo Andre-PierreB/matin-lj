@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.3 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" -->
+<!-- Le matin de LJ · v1.4 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -26,6 +26,9 @@ body.light .clock small{color:#4a4220}
 body.light .cmd{color:#24400a}
 body.light .cmd.late{color:#a33d00}
 body.light .icon{color:#2a2410}
+body.night{--go:#e8a35c;--go-ink:#2a1606;--text:#cfc6b8;--muted:#857b6e}
+body.night .clock{color:#d9cfbf}
+body.night .wake:not(.set){filter:saturate(.85) brightness(.9)}
 .enc{color:rgba(242,243,245,.72)!important}
 body.light .enc{color:#3a3214!important}
 body.light .sh,body.light .records,body.light .medals .rt{color:#3a3214}
@@ -169,9 +172,9 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 const STEPS=[
  {t:0, l:"Douche", chrono:true},
  {t:10,l:"Habillage",cmd:["On s'habille","Tenue du jour"],sub:"slip compris",towel:true},
- {t:15,l:"Petit-déj",cmd:["Petit-déj, le carburant","À table"],sub:"pense aux vitamines"},
- {t:25,l:"Dents et petit coup de déo",cmd:["Brossage de dents","Sourire étincelant en cours"],sub:["+ un coup de déo, ton voisin de banc te remerciera","+ déo, pour la paix dans le tram","+ déo, tes aisselles disent merci"]},
- {t:30,l:"Départ",cmd:["Et c'est parti","Direction l'école"]}
+ {t:20,l:"Petit-déj",cmd:["Petit-déj, le carburant","À table"],sub:"pense aux vitamines"},
+ {t:30,l:"Dents et petit coup de déo",cmd:["Brossage de dents","Sourire étincelant en cours"],sub:["+ un coup de déo, ton voisin de banc te remerciera","+ déo, pour la paix dans le tram","+ déo, tes aisselles disent merci"]},
+ {t:35,l:"Départ",cmd:["Et c'est parti","Direction l'école"]}
 ];
 const HERO={
  wake:["Libère le matelas","Hop, hors de la couette","On décolle du lit"],
@@ -213,7 +216,10 @@ const hm=m=>Math.floor(m/60)+"h"+String(m%60).padStart(2,"0");
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 const today=()=>new Date().toDateString();
-const off=()=>base+(papa?10:0);
+let pdj=false;
+const routineLen=()=>35+(pdj?5:0);
+function applyRoutine(){const pd=pdj?15:10;STEPS[2].t=20;STEPS[3].t=20+pd;STEPS[4].t=25+pd;STEPS[2].sub=pdj?"mode tranquille, pense aux vitamines":"pense aux vitamines"}
+const off=()=>base+(papa?10:0)+30-routineLen();
 const dl=i=>off()+(i<STEPS.length-1?STEPS[i+1].t:STEPS[i].t);
 let TEST=null;try{TEST=JSON.parse(localStorage.getItem("matin-test")||"null")}catch(e){}
 const pk=k=>TEST?"t-"+k:k;
@@ -222,7 +228,7 @@ const put=(k,v)=>{try{localStorage.setItem(pk(k),JSON.stringify(v))}catch(e){}};
 function startTest(){const n=nowMin();try{localStorage.setItem("matin-test",JSON.stringify({start:n}));Object.keys(localStorage).filter(k=>k.startsWith("t-")).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
 function stopTest(){try{Object.keys(localStorage).filter(k=>k.startsWith("t-")).forEach(k=>localStorage.removeItem(k));localStorage.removeItem("matin-test")}catch(e){}location.reload()}
 function save(){put("matin",{done,ph,tPh,showerLen,day:today()})}
-function load(){sched=get("matin-jours",sched);streak=get("matin-serie",streak);jump=get("matin-saut",jump);rec=get("matin-records",rec);night=get("matin-nuit",night);plan=get("matin-papa",plan);sch=get("matin-ecole",sch);med=get("matin-medailles",med);stats=get("matin-stats",stats);hist=get("matin-hist",hist);papa=plan.day===ymd(new Date());
+function load(){sched=get("matin-jours",sched);streak=get("matin-serie",streak);jump=get("matin-saut",jump);rec=get("matin-records",rec);night=get("matin-nuit",night);plan=get("matin-papa",plan);sch=get("matin-ecole",sch);pdj=!!get("matin-pdj",false);applyRoutine();med=get("matin-medailles",med);stats=get("matin-stats",stats);hist=get("matin-hist",hist);papa=plan.day===ymd(new Date());
  const s=get("matin",null);if(s&&s.day===today()){done=s.done||{};if(s.ph){ph=s.ph;tPh=s.tPh;showerLen=s.showerLen||SHOWER}}
  const v=schoolFor(new Date());if(v)base=v;
  const pv=prevSchool();
@@ -257,11 +263,12 @@ function togglePapa(){if(papaUsed())return;
  if(papaTomorrow())plan={day:"",week:""};else{const t=tmrw();plan={day:ymd(t),week:weekKey(t)}}
  put("matin-papa",plan);render()}
 let sch={day:"",base:0,f:0};
-function schoolFor(d){if(TEST&&ymd(d)===ymd(new Date()))return TEST.start;if(sch.day===ymd(d))return sch.base+60*(sch.f||0);return sched[d.getDay()]||0}
+function schoolFor(d){if(TEST&&ymd(d)===ymd(new Date()))return TEST.start-30+routineLen();if(sch.day===ymd(d))return sch.base+60*(sch.f||0);return sched[d.getDay()]||0}
 function schTomorrow(){const t=ymd(tmrw());return sch.day===t?sch:{day:t,base:sched[tmrw().getDay()]||0,f:0}}
 function setSchool(v){const s=schTomorrow();sch={day:s.day,base:v,f:s.f};put("matin-ecole",sch);render()}
 function addFourche(k){const s=schTomorrow();sch={day:s.day,base:s.base,f:Math.max(0,Math.min(3,(s.f||0)+k))};put("matin-ecole",sch);render()}
-function tomorrowBase(){const v=schoolFor(tmrw());return v?v+(papaTomorrow()?10:0):0}
+function tomorrowBase(){const v=schoolFor(tmrw());return v?v+(papaTomorrow()?10:0)+30-routineLen():0}
+function togglePdj(){pdj=!pdj;put("matin-pdj",pdj);applyRoutine();render()}
 const NIGHT=["Le lit t'attend, il a été sage.","Recharge les batteries.","Demain, on bat le record.","Mode veille activé."];
 function setNight(){night={day:today()};put("matin-nuit",night);celebrate("C'est calé",isNight()?"bonne nuit":"bonne soirée",false);celeb.yay=isNight()?NIGHT[Math.floor(Math.random()*NIGHT.length)]:"Profite de ta soirée.";render()}
 let celeb=null,celebT=null;
@@ -285,7 +292,7 @@ function render(){
  const W=$("wake"),tb=tomorrowBase();
  if(evening()&&tb){const st=schTomorrow();
   if(night.day===today()){W.className="wake set";
-   const parts=["École "+hm(schoolFor(tmrw())+70)];if(st.f)parts.push("fourche +"+st.f+"h");if(papaTomorrow())parts.push("Papa à Dries");
+   const parts=["École "+hm(schoolFor(tmrw())+70)];if(pdj)parts.push("petit-déj tranquille");if(st.f)parts.push("fourche +"+st.f+"h");if(papaTomorrow())parts.push("Papa à Dries");
    W.innerHTML='<div class="ok">&#10003;</div><div class="wl">C\'est calé</div><div class="wt">Réveil '+hm(tb)+' · '+parts.join(' · ')+'</div>';
    const m=document.createElement("button");m.className="modif";m.textContent="Modifier";m.onclick=()=>{night={day:""};put("matin-nuit",night);render()};W.appendChild(m)}
   else{W.className="wake";W.innerHTML='<div class="wl">DEMAIN '+hm(tb)+'</div><div class="wt">on règle demain</div>';
@@ -299,6 +306,8 @@ function render(){
    const pb=document.createElement("button");pb.className="papab"+(papaTomorrow()?" on":"")+(papaUsed()?" off":"");
    pb.textContent=papaUsed()?"Dries : pris cette semaine":papaTomorrow()?"Dries +10 min":"Papa à Dries ?";
    pb.onclick=togglePapa;fr.appendChild(pb);W.appendChild(fr);
+   const fr2=document.createElement("div");fr2.className="schrow minirow";
+   const pj=document.createElement("button");pj.className="papab"+(pdj?" on":"");pj.textContent=pdj?"Petit-déj tranquille · 15 min":"Petit-déj tranquille ?";pj.onclick=togglePdj;fr2.appendChild(pj);W.appendChild(fr2);
    const b=document.createElement("button");b.className="confirm";b.textContent="Réveil mis à "+hm(tb);b.onclick=setNight;W.appendChild(b)}}
  else if(!schoolFor(new Date())||evening()){W.className="";W.innerHTML=""}
  else if(done.w==null){W.className="wake";W.innerHTML='<div class="wl">RÉVEIL '+hm(off())+'</div>';
@@ -357,8 +366,9 @@ function tick(){const d=new Date(),n=nowMin(),c=cur();
  $("cmdsub").textContent=sub;$("enc").textContent=enc}
 const SKY=[["#05070a","#0a0d14","#0d0f12"],["#0b1022","#16193a","#2a2140"],["#1d2552","#4a3366","#b5523a"],["#3d5a9e","#c06a5a","#f08a3c"],["#6f9fd6","#e8a88a","#ffbf6a"],["#7cc4f5","#bfe3f5","#ffe2a0"]];
 let skyNow=-1;
-function setSky(k){if(k===skyNow)return;skyNow=k;const s=SKY[k],e=$("sky").style;e.setProperty("--s1",s[0]);e.setProperty("--s2",s[1]);e.setProperty("--s3",s[2]);
+function setSky(k){document.body.classList.toggle("night",nightMode());if(k===skyNow)return;skyNow=k;const s=SKY[k],e=$("sky").style;e.setProperty("--s1",s[0]);e.setProperty("--s2",s[1]);e.setProperty("--s3",s[2]);
  document.body.classList.toggle("light",k>=4);document.querySelector('meta[name=theme-color]').setAttribute("content",s[0])}
+function nightMode(){const n=nowMin();if(TEST)return false;if(evening())return n>=19*60;return n<off()&&cur()==="w"&&!!schoolFor(new Date())}
 function skyStage(c,n){if(!schoolFor(new Date()))return n>=19*60?0:n>=17*60?1:5;if(evening())return n>=19*60?0:n>=17*60?1:5;
  if(c==="w")return n<off()?0:1;if(c===-1)return 5;return [2,3,3,4,4][c]}
 function buildDays(){const D=$("days");D.innerHTML="";
