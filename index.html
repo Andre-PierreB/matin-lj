@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.0 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" -->
+<!-- Le matin de LJ · v1.1 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -129,7 +129,7 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 <div class="sky" id="sky"></div>
 <main>
 <div class="bar"><span>Le matin de <b>LJ</b></span><button class="icon" id="gear" aria-label="Réglages">&#9881;</button></div>
-<div class="set hide" id="set"><h2>Horaire de chaque jour</h2><div id="days"></div><button class="testb" id="testb">Tester une matinée (sans toucher aux stats)</button></div>
+<div class="set hide" id="set"><h2>Horaire de chaque jour</h2><div id="days"></div><button class="testb" id="resetstats">Remettre les séries, records et médailles à zéro</button><button class="testb" id="testb">Tester une matinée (sans toucher aux stats)</button></div>
 <div class="testbar" id="testbar" style="display:none">Mode test · rien n'est compté <button id="testx">Quitter</button></div>
 <section class="hero">
 <div class="date" id="date"></div>
@@ -235,7 +235,8 @@ function markDone(i){keepAwake();if(STEPS[i].towel&&!towelPend){towelPend=true;r
  medalNote();
  save();render()}
 let night={day:""};
-const evening=()=>!TEST&&nowMin()>=19*60;
+const evening=()=>!TEST&&nowMin()>=12*60;
+const isNight=()=>nowMin()>=19*60;
 const ymd=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
 const tmrw=()=>{const d=new Date();d.setDate(d.getDate()+1);return d};
 const weekKey=d=>{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));return ymd(m)};
@@ -252,7 +253,7 @@ function setSchool(v){const s=schTomorrow();sch={day:s.day,base:v,f:s.f};put("ma
 function addFourche(k){const s=schTomorrow();sch={day:s.day,base:s.base,f:Math.max(0,Math.min(3,(s.f||0)+k))};put("matin-ecole",sch);render()}
 function tomorrowBase(){const v=schoolFor(tmrw());return v?v+(papaTomorrow()?10:0):0}
 const NIGHT=["Le lit t'attend, il a été sage.","Recharge les batteries.","Demain, on bat le record.","Mode veille activé."];
-function setNight(){night={day:today()};put("matin-nuit",night);celebrate("Bonne nuit","réveil à "+hm(tomorrowBase()),false);celeb.yay=NIGHT[Math.floor(Math.random()*NIGHT.length)];render()}
+function setNight(){night={day:today()};put("matin-nuit",night);celebrate(isNight()?"Bonne nuit":"C'est noté","réveil à "+hm(tomorrowBase()),false);celeb.yay=isNight()?NIGHT[Math.floor(Math.random()*NIGHT.length)]:"Ce soir, au lit à une heure raisonnable.";render()}
 let celeb=null,celebT=null;
 const YAY=["Yes !","Bien joué.","Propre.","Ça, c'est fait.","Respect.","Tu gères grave.","Le chat applaudit.","Niveau débloqué.","Même le grille-pain est impressionné.","Classe internationale.","Une légende est née."];
 function celebrate(big,small,late){clearTimeout(celebT);celeb={big,small,late,yay:YAY[Math.floor(Math.random()*YAY.length)]};
@@ -273,7 +274,7 @@ function render(){
  $("bsch").textContent="École "+hm(base+70)+(sch.day===ymd(new Date())&&sch.f?" · fourche +"+sch.f+"h":"");$("papa").style.display=papa?"":"none";
  const W=$("wake"),tb=tomorrowBase();
  if(evening()&&tb){
-  if(night.day===today()){W.className="wake done";W.innerHTML='<span class="wl">Réveil mis pour '+hm(tb)+'</span><span class="tag ok">Bonne nuit</span>'}
+  if(night.day===today()){W.className="wake done";W.innerHTML='<span class="wl">Réveil mis pour '+hm(tb)+'</span><span class="tag ok">'+(isNight()?'Bonne nuit':'Prêt')+'</span>'}
   else{W.className="wake";W.innerHTML='<div class="wl">DEMAIN '+hm(tb)+'</div><div class="wt">réveil réglé ?</div>';
    const b=document.createElement("button");b.textContent="Réveil mis";b.onclick=setNight;W.appendChild(b)}
   const sr=document.createElement("div");sr.className="schrow";const st=schTomorrow();
@@ -287,11 +288,11 @@ function render(){
   const pb=document.createElement("button");pb.className="papab"+(papaTomorrow()?" on":"")+(papaUsed()?" off":"");
   pb.textContent=papaUsed()?"Papa à Dries : déjà pris cette semaine":papaTomorrow()?"Papa me conduit à Dries demain · +10":"Papa me conduit à Dries demain ?";
   pb.onclick=togglePapa;W.appendChild(pb)}
- else if(!schoolFor(new Date())){W.className="";W.innerHTML=""}
+ else if(!schoolFor(new Date())||evening()){W.className="";W.innerHTML=""}
  else if(done.w==null){W.className="wake";W.innerHTML='<div class="wl">RÉVEIL '+hm(off())+'</div>';
   const b=document.createElement("button");b.textContent="Je suis debout";b.onclick=markWake;W.appendChild(b)}
  else{const ok=done.w<=60;W.className="wake done";W.innerHTML='<span class="wl">'+wakeText(done.w)+'</span><span class="tag '+(ok?'ok':'late')+'">'+(newRec&&done.w===rec.wake?'Record !':ok?'Saut du lit':'À battre demain')+'</span>'}
- const L=$("list");L.innerHTML="";const c=cur();const off_=!schoolFor(new Date())||(evening()&&!!tomorrowBase());L.style.display=off_?"none":"";$("bsch").style.display=off_?"none":"";
+ const L=$("list");L.innerHTML="";const c=cur();const off_=!schoolFor(new Date())||evening();L.style.display=off_?"none":"";$("bsch").style.display=off_?"none":"";
  STEPS.forEach((s,i)=>{
   const el=document.createElement("div");el.className="step"+(i===c?" cur":"")+(done[i]!=null?" done":"")+(i===c&&s.chrono?" hasc":"");
   const lab=s.chrono&&i===c?PH[ph]:s.towel&&i===c&&towelPend?"Essuie sur le radiateur":s.l;
@@ -327,7 +328,8 @@ function tick(){const d=new Date(),n=nowMin(),c=cur();
  let cmd,sub="",enc="",late=false;
  const pick=(a,k)=>a[(d.getDate()+k)%a.length];
  const tb=tomorrowBase();
- if(evening()&&tb){if(night.day===today()){cmd="Bonne nuit";sub="réveil à "+hm(tb)}else{cmd="Réveil mis ?";sub="demain "+hm(tb)}}
+ if(evening()&&tb){if(night.day===today()){cmd=isNight()?"Bonne nuit":"Demain, c'est calé";sub="réveil à "+hm(tb)}else if(isNight()){cmd="Réveil mis ?";sub="demain "+hm(tb)}else{cmd="Prêt pour demain ?";sub="réveil à "+hm(tb)}}
+ else if(evening()){cmd="Pas d'école demain";sub="grasse mat' en vue"}
  else if(!schoolFor(new Date())){cmd="Grasse mat' autorisée";sub="pas d'école aujourd'hui"}
  else if(c===-1){cmd=pick(HERO.done,0);enc=pick(ENC.done,0)}
  else if(c==="w"){if(n<off()){cmd=""}else{cmd=pick(HERO.wake,0);sub="pieds par terre direct";late=n>off()}}
@@ -345,7 +347,7 @@ const SKY=[["#05070a","#0a0d14","#0d0f12"],["#0b1022","#16193a","#2a2140"],["#1d
 let skyNow=-1;
 function setSky(k){if(k===skyNow)return;skyNow=k;const s=SKY[k],e=$("sky").style;e.setProperty("--s1",s[0]);e.setProperty("--s2",s[1]);e.setProperty("--s3",s[2]);
  document.body.classList.toggle("light",k>=4);document.querySelector('meta[name=theme-color]').setAttribute("content",s[0])}
-function skyStage(c,n){if(!schoolFor(new Date()))return n>=19*60?0:5;if(evening()&&tomorrowBase())return 0;
+function skyStage(c,n){if(!schoolFor(new Date()))return isNight()?0:5;if(evening())return isNight()?0:5;
  if(c==="w")return n<off()?0:1;if(c===-1)return 5;return [2,3,3,4,4][c]}
 function buildDays(){const D=$("days");D.innerHTML="";
  [1,2,3,4,5,6,0].forEach(d=>{const r=document.createElement("div");r.className="drow";r.innerHTML="<span>"+DN[d]+"</span>";
@@ -358,6 +360,9 @@ $("reset").onclick=()=>{if(!confirm("Recommencer la matinée ?"))return;done={};
 $("gear").onclick=()=>$("set").classList.toggle("hide");
 $("testb").onclick=()=>{if(confirm("Lancer une matinée de test ? Le réveil démarre maintenant, et rien ne compte dans les séries, records ou médailles."))startTest()};
 $("testx").onclick=stopTest;
+$("resetstats").onclick=()=>{if(!confirm("Remettre toutes les séries, les records et les médailles à zéro ? C'est définitif."))return;
+ ["matin-serie","matin-saut","matin-records","matin-medailles","matin-stats","matin-hist","matin"].forEach(k=>{try{localStorage.removeItem(pk(k))}catch(e){}});location.reload()};
+if(TEST)$("resetstats").style.display="none";
 if(TEST){$("testbar").style.display="";$("testb").style.display="none"}
 load();buildDays();if(ph&&done[0]==null)runTimer();render();setInterval(tick,1000);
 let wl=null;
