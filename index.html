@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.2 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" -->
+<!-- Le matin de LJ · v1.3 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -68,6 +68,12 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 .schrow{display:flex;gap:8px;flex-basis:100%;width:100%}
 .schrow .papab{flex:1 1 0;width:auto;min-width:0}
 .wake .minirow{margin-top:4px}
+.wake .confirm{margin-top:16px}
+.wake.set{background:var(--card);color:var(--text);text-align:center;border:2px solid var(--go)}
+.wake.set .ok{width:56px;height:56px;margin:2px auto 8px;border-radius:50%;background:var(--go);color:var(--go-ink);font-size:32px;font-weight:700;line-height:56px}
+.wake.set .wl{font-size:30px;letter-spacing:0;color:var(--go)}
+.wake.set .wt{color:var(--muted);font-size:15px;margin-top:6px}
+.wake.set .modif{width:auto;background:transparent;color:var(--muted);border:0;font-size:14px;font-weight:500;text-decoration:underline;padding:6px;margin-top:8px}
 .wake:not(.done) .minirow .papab{font-size:13px;font-weight:500;padding:7px 8px;border:1px dashed rgba(26,34,0,.35);border-radius:999px;margin-top:6px}
 .wake:not(.done) .minirow .papab{white-space:nowrap}
 .wake:not(.done) .minirow .papab.on{border:1.5px solid var(--go-ink);background:rgba(26,34,0,.08);color:var(--go-ink);font-weight:700}
@@ -240,7 +246,7 @@ function markDone(i){keepAwake();if(STEPS[i].towel&&!towelPend){towelPend=true;r
  save();render()}
 let night={day:""};
 const evening=()=>!TEST&&nowMin()>=12*60;
-const isNight=()=>nowMin()>=19*60;
+const isNight=()=>nowMin()>=21*60;
 const ymd=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
 const tmrw=()=>{const d=new Date();d.setDate(d.getDate()+1);return d};
 const weekKey=d=>{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));return ymd(m)};
@@ -257,7 +263,7 @@ function setSchool(v){const s=schTomorrow();sch={day:s.day,base:v,f:s.f};put("ma
 function addFourche(k){const s=schTomorrow();sch={day:s.day,base:s.base,f:Math.max(0,Math.min(3,(s.f||0)+k))};put("matin-ecole",sch);render()}
 function tomorrowBase(){const v=schoolFor(tmrw());return v?v+(papaTomorrow()?10:0):0}
 const NIGHT=["Le lit t'attend, il a été sage.","Recharge les batteries.","Demain, on bat le record.","Mode veille activé."];
-function setNight(){night={day:today()};put("matin-nuit",night);celebrate(isNight()?"Bonne nuit":"C'est noté","réveil à "+hm(tomorrowBase()),false);celeb.yay=isNight()?NIGHT[Math.floor(Math.random()*NIGHT.length)]:"Ce soir, au lit à une heure raisonnable.";render()}
+function setNight(){night={day:today()};put("matin-nuit",night);celebrate("C'est calé",isNight()?"bonne nuit":"bonne soirée",false);celeb.yay=isNight()?NIGHT[Math.floor(Math.random()*NIGHT.length)]:"Profite de ta soirée.";render()}
 let celeb=null,celebT=null;
 const YAY=["Yes !","Bien joué.","Propre.","Ça, c'est fait.","Respect.","Tu gères grave.","Le chat applaudit.","Niveau débloqué.","Même le grille-pain est impressionné.","Classe internationale.","Une légende est née."];
 function celebrate(big,small,late){clearTimeout(celebT);celeb={big,small,late,yay:YAY[Math.floor(Math.random()*YAY.length)]};
@@ -277,20 +283,23 @@ function runTimer(){clearInterval(timer);let e=false;
 function render(){
  $("bsch").textContent="École "+hm(base+70)+(sch.day===ymd(new Date())&&sch.f?" · fourche +"+sch.f+"h":"");$("papa").style.display=papa?"":"none";
  const W=$("wake"),tb=tomorrowBase();
- if(evening()&&tb){
-  if(night.day===today()){W.className="wake done";W.innerHTML='<span class="wl">Réveil mis pour '+hm(tb)+'</span><span class="tag ok">'+(isNight()?'Bonne nuit':'Prêt')+'</span>'}
-  else{W.className="wake";W.innerHTML='<div class="wl">DEMAIN '+hm(tb)+'</div><div class="wt">réveil réglé ?</div>';
-   const b=document.createElement("button");b.textContent="Réveil mis";b.onclick=setNight;W.appendChild(b)}
-  const sr=document.createElement("div");sr.className="schrow";const st=schTomorrow();
-  [[420,"École 8h10"],[470,"École 9h"]].forEach(o=>{const x=document.createElement("button");x.className="papab"+(st.base===o[0]?" on":"");x.textContent=o[1];x.onclick=()=>setSchool(o[0]);sr.appendChild(x)});
-  W.appendChild(sr);
-  const fr=document.createElement("div");fr.className="schrow minirow";
-  const fa=document.createElement("button");fa.className="papab"+(st.f?" on":"");fa.textContent=st.f?"Fourche +"+st.f+"h":"Fourche ?";fa.onclick=()=>addFourche(1);fr.appendChild(fa);
-  if(st.f){if(st.f<3){const fp=document.createElement("button");fp.className="papab fx";fp.textContent="+1h";fp.onclick=()=>addFourche(1);fr.appendChild(fp)}
-   const fx=document.createElement("button");fx.className="papab fx";fx.textContent="×";fx.setAttribute("aria-label","Annuler la fourche");fx.onclick=()=>addFourche(-9);fr.appendChild(fx)}
-  const pb=document.createElement("button");pb.className="papab"+(papaTomorrow()?" on":"")+(papaUsed()?" off":"");
-  pb.textContent=papaUsed()?"Dries : pris cette semaine":papaTomorrow()?"Dries +10 min":"Papa à Dries ?";
-  pb.onclick=togglePapa;fr.appendChild(pb);W.appendChild(fr)}
+ if(evening()&&tb){const st=schTomorrow();
+  if(night.day===today()){W.className="wake set";
+   const parts=["École "+hm(schoolFor(tmrw())+70)];if(st.f)parts.push("fourche +"+st.f+"h");if(papaTomorrow())parts.push("Papa à Dries");
+   W.innerHTML='<div class="ok">&#10003;</div><div class="wl">C\'est calé</div><div class="wt">Réveil '+hm(tb)+' · '+parts.join(' · ')+'</div>';
+   const m=document.createElement("button");m.className="modif";m.textContent="Modifier";m.onclick=()=>{night={day:""};put("matin-nuit",night);render()};W.appendChild(m)}
+  else{W.className="wake";W.innerHTML='<div class="wl">DEMAIN '+hm(tb)+'</div><div class="wt">on règle demain</div>';
+   const sr=document.createElement("div");sr.className="schrow";
+   [[420,"École 8h10"],[470,"École 9h"]].forEach(o=>{const x=document.createElement("button");x.className="papab"+(st.base===o[0]?" on":"");x.textContent=o[1];x.onclick=()=>setSchool(o[0]);sr.appendChild(x)});
+   W.appendChild(sr);
+   const fr=document.createElement("div");fr.className="schrow minirow";
+   const fa=document.createElement("button");fa.className="papab"+(st.f?" on":"");fa.textContent=st.f?"Fourche +"+st.f+"h":"Fourche ?";fa.onclick=()=>addFourche(1);fr.appendChild(fa);
+   if(st.f){if(st.f<3){const fp=document.createElement("button");fp.className="papab fx";fp.textContent="+1h";fp.onclick=()=>addFourche(1);fr.appendChild(fp)}
+    const fx=document.createElement("button");fx.className="papab fx";fx.textContent="×";fx.setAttribute("aria-label","Annuler la fourche");fx.onclick=()=>addFourche(-9);fr.appendChild(fx)}
+   const pb=document.createElement("button");pb.className="papab"+(papaTomorrow()?" on":"")+(papaUsed()?" off":"");
+   pb.textContent=papaUsed()?"Dries : pris cette semaine":papaTomorrow()?"Dries +10 min":"Papa à Dries ?";
+   pb.onclick=togglePapa;fr.appendChild(pb);W.appendChild(fr);
+   const b=document.createElement("button");b.className="confirm";b.textContent="Réveil mis à "+hm(tb);b.onclick=setNight;W.appendChild(b)}}
  else if(!schoolFor(new Date())||evening()){W.className="";W.innerHTML=""}
  else if(done.w==null){W.className="wake";W.innerHTML='<div class="wl">RÉVEIL '+hm(off())+'</div>';
   const b=document.createElement("button");b.textContent="Je suis debout";b.onclick=markWake;W.appendChild(b)}
@@ -331,7 +340,7 @@ function tick(){const d=new Date(),n=nowMin(),c=cur();
  let cmd,sub="",enc="",late=false;
  const pick=(a,k)=>a[(d.getDate()+k)%a.length];
  const tb=tomorrowBase();
- if(evening()&&tb){if(night.day===today()){cmd=isNight()?"Bonne nuit":"Demain, c'est calé";sub="réveil à "+hm(tb)}else if(isNight()){cmd="Réveil mis ?";sub="demain "+hm(tb)}else{cmd="Prêt pour demain ?";sub="réveil à "+hm(tb)}}
+ if(evening()&&tb){if(night.day===today()){cmd=isNight()?"Bonne nuit":"Bonne soirée";sub="tout est réglé pour demain"}else{cmd=nowMin()>=19*60?"Réveil mis ?":"Prêt pour demain ?";sub="réveil à "+hm(tb)}}
  else if(evening()){cmd="Pas d'école demain";sub="grasse mat' en vue"}
  else if(!schoolFor(new Date())){cmd="Grasse mat' autorisée";sub="pas d'école aujourd'hui"}
  else if(c===-1){cmd=pick(HERO.done,0);enc=pick(ENC.done,0)}
@@ -350,7 +359,7 @@ const SKY=[["#05070a","#0a0d14","#0d0f12"],["#0b1022","#16193a","#2a2140"],["#1d
 let skyNow=-1;
 function setSky(k){if(k===skyNow)return;skyNow=k;const s=SKY[k],e=$("sky").style;e.setProperty("--s1",s[0]);e.setProperty("--s2",s[1]);e.setProperty("--s3",s[2]);
  document.body.classList.toggle("light",k>=4);document.querySelector('meta[name=theme-color]').setAttribute("content",s[0])}
-function skyStage(c,n){if(!schoolFor(new Date()))return isNight()?0:5;if(evening())return isNight()?0:5;
+function skyStage(c,n){if(!schoolFor(new Date()))return n>=19*60?0:n>=17*60?1:5;if(evening())return n>=19*60?0:n>=17*60?1:5;
  if(c==="w")return n<off()?0:1;if(c===-1)return 5;return [2,3,3,4,4][c]}
 function buildDays(){const D=$("days");D.innerHTML="";
  [1,2,3,4,5,6,0].forEach(d=>{const r=document.createElement("div");r.className="drow";r.innerHTML="<span>"+DN[d]+"</span>";
