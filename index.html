@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.5 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" -->
+<!-- Le matin de LJ · v1.6 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -212,6 +212,7 @@ const MED=[
  ["saut5","5 sauts du lit d'affilée"],["heure5","5 jours à l'heure d'affilée"],["heure20","20 jours à l'heure d'affilée"],
  ["express","Eau chaude express"],["douche10","10 douches dans le chrono"],["avance10","Parti avec 10 min d'avance"]];
 let med={},stats={showerOk:0,day:""},newMedal="",hist={};
+function markPlanned(on){const k=ymd(tmrw());const e=hist[k]||{};if(on)e.p=1;else delete e.p;hist[k]=e;put("matin-hist",hist)}
 function logHist(k,v){const key=ymd(new Date());hist[key]=Object.assign(hist[key]||{},{[k]:v});const ks=Object.keys(hist);if(ks.length>40)ks.slice(0,ks.length-40).forEach(x=>delete hist[x]);put("matin-hist",hist)}
 function unlock(id){if(med[id])return;med[id]=today();put("matin-medailles",med);newMedal=MED.find(m=>m[0]===id)[1]}
 function medalNote(){if(newMedal&&celeb){celeb.yay="Médaille : "+newMedal;newMedal=""}}
@@ -236,9 +237,11 @@ function save(){put("matin",{done,ph,tPh,showerLen,day:today()})}
 function load(){sched=get("matin-jours",sched);streak=get("matin-serie",streak);jump=get("matin-saut",jump);rec=get("matin-records",rec);night=get("matin-nuit",night);plan=get("matin-papa",plan);sch=get("matin-ecole",sch);pdj=!!get("matin-pdj",false);applyRoutine();med=get("matin-medailles",med);stats=get("matin-stats",stats);hist=get("matin-hist",hist);papa=plan.day===ymd(new Date());
  const s=get("matin",null);if(s&&s.day===today()){done=s.done||{};if(s.ph){ph=s.ph;tPh=s.tPh;showerLen=s.showerLen||SHOWER}}
  const v=schoolFor(new Date());if(v)base=v;
- const pv=prevSchool();
- if(streak.day&&streak.day!==today()&&streak.day!==pv)streak.n=0;
- if(jump.day&&jump.day!==today()&&jump.day!==pv)jump.n=0}
+ if(missed(streak.day,"d"))streak.n=0;
+ if(missed(jump.day,"w"))jump.n=0}
+function missed(last,key){if(!last)return false;const d=new Date(last);if(isNaN(d))return false;const t=today();
+ for(let k=0;k<30;k++){d.setDate(d.getDate()+1);if(d.toDateString()===t)return false;const e=hist[ymd(d)]||{};if(e.p&&e[key]==null)return true}
+ return false}
 function prevSchool(){const d=new Date();for(let k=1;k<=7;k++){d.setDate(d.getDate()-1);if(sched[d.getDay()])return d.toDateString()}return ""}
 function beep(n){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*.35;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)}}catch(e){}}
 function cur(){if(done.w==null)return "w";for(let i=0;i<STEPS.length;i++)if(done[i]==null)return i;return -1}
@@ -275,7 +278,7 @@ function addFourche(k){const s=schTomorrow();sch={day:s.day,base:s.base,f:Math.m
 function tomorrowBase(){const v=schoolFor(tmrw());return v?v+(papaTomorrow()?10:0)+30-routineLen():0}
 function togglePdj(){pdj=!pdj;put("matin-pdj",pdj);applyRoutine();render()}
 const NIGHT=["Le lit t'attend, il a été sage.","Recharge les batteries.","Demain, on bat le record.","Mode veille activé."];
-function setNight(){night={day:today()};put("matin-nuit",night);celebrate("C'est calé",isNight()?"bonne nuit":"bonne soirée",false);celeb.yay=isNight()?NIGHT[Math.floor(Math.random()*NIGHT.length)]:"Profite de ta soirée.";render()}
+function setNight(){night={day:today()};put("matin-nuit",night);markPlanned(true);celebrate("C'est calé",isNight()?"bonne nuit":"bonne soirée",false);celeb.yay=isNight()?NIGHT[Math.floor(Math.random()*NIGHT.length)]:"Profite de ta soirée.";render()}
 let celeb=null,celebT=null;
 const YAY=["Yes !","Bien joué.","Propre.","Ça, c'est fait.","Respect.","Tu gères grave.","Le chat applaudit.","Niveau débloqué.","Même le grille-pain est impressionné.","Classe internationale.","Une légende est née."];
 function celebrate(big,small,late){clearTimeout(celebT);celeb={big,small,late,yay:YAY[Math.floor(Math.random()*YAY.length)]};
@@ -299,7 +302,7 @@ function render(){
   if(night.day===today()){W.className="wake set";
    const parts=["École "+hm(schoolFor(tmrw())+70)];if(pdj)parts.push("petit-déj tranquille");if(st.f)parts.push("fourche +"+st.f+"h");if(papaTomorrow())parts.push("Papa à Dries");
    W.innerHTML='<div class="ok">&#10003;</div><div class="wl">C\'est calé</div><div class="wt">Réveil '+hm(tb)+' · '+parts.join(' · ')+'</div>';
-   const m=document.createElement("button");m.className="modif";m.textContent="Modifier";m.onclick=()=>{night={day:""};put("matin-nuit",night);render()};W.appendChild(m)}
+   const m=document.createElement("button");m.className="modif";m.textContent="Modifier";m.onclick=()=>{night={day:""};put("matin-nuit",night);markPlanned(false);render()};W.appendChild(m)}
   else{W.className="wake";W.innerHTML='<div class="wl">DEMAIN '+hm(tb)+'</div><div class="wt">on règle demain</div>';
    const sr=document.createElement("div");sr.className="schrow";
    [[420,"École 8h10"],[470,"École 9h"]].forEach(o=>{const x=document.createElement("button");x.className="papab"+(st.base===o[0]?" on":"");x.textContent=o[1];x.onclick=()=>setSchool(o[0]);sr.appendChild(x)});
