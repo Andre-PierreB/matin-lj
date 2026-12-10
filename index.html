@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.11 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min, option chien +20 min -->
+<!-- Le matin de LJ · v1.12 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min, option chien +20 min -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -91,6 +91,10 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 .wake.set .ok{width:56px;height:56px;margin:2px auto 8px;border-radius:50%;background:var(--go);color:var(--go-ink);font-size:32px;font-weight:700;line-height:56px}
 .wake.set .wl{font-size:30px;letter-spacing:0;color:var(--go)}
 .wake.set .wt{color:var(--muted);font-size:15px;margin-top:6px}
+.plan{margin:14px auto 2px;max-width:280px;text-align:left;border-top:1px solid var(--line);padding-top:10px}
+.prow{display:flex;gap:14px;font-size:15px;padding:4px 0;color:var(--text)}
+.prow span{min-width:48px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.prow.last,.prow.last span{color:var(--go);font-weight:700}
 .wake.set .modif{width:auto;background:transparent;color:var(--muted);border:0;font-size:14px;font-weight:500;text-decoration:underline;padding:6px;margin-top:8px}
 .wake:not(.done) .minirow .papab{font-size:13px;font-weight:500;padding:7px 8px;border:1px dashed rgba(26,34,0,.35);border-radius:999px;margin-top:6px}
 .wake:not(.done) .minirow .papab{white-space:nowrap}
@@ -244,6 +248,10 @@ function applyRoutine(){const pd=pdj?15:10,dg=dogFor(new Date());
  STEPS[2].t=20;STEPS[3].t=20+pd;if(dg)STEPS[4].t=25+pd;STEPS[STEPS.length-1].t=25+pd+(dg?20:0);
  STEPS[2].sub=pdj?"mode tranquille, pense aux vitamines":"pense aux vitamines"}
 const dogTomorrow=()=>dog.day===ymd(tmrw());
+function planTomorrow(){const pd=pdj?15:10,dg=maman&&dogTomorrow(),w=tomorrowBase();
+ const L=[[0,"Réveil + douche"],[10,"Habillage"],[20,"Petit-déj"+(pdj?" tranquille":"")],[20+pd,"Dents et déo"]];
+ if(dg)L.push([25+pd,"Promenade du chien"]);L.push([25+pd+(dg?20:0),"Départ"]);
+ return L.map(x=>[w+x[0],x[1]])}
 function toggleDog(){dog=dogTomorrow()?{day:""}:{day:ymd(tmrw())};put("matin-chien",dog);render()}
 let maman=false;
 const homeShift=()=>maman?-5:0;
@@ -328,6 +336,8 @@ function render(){
   if(night.day===today()){W.className="wake set";
    const parts=["École "+hm(schoolFor(tmrw())+70)];if(pdj)parts.push("petit-déj tranquille");if(maman&&dogTomorrow())parts.push("promenade du chien");if(st.f)parts.push("fourche +"+st.f+"h");if(papaTomorrow()&&!maman)parts.push("Papa à Dries");parts.push(maman?"chez maman":"chez papa");
    W.innerHTML='<div class="ok">&#10003;</div><div class="wl">C\'est calé</div><div class="wt">Réveil '+hm(tb)+' · '+parts.join(' · ')+'</div>';
+   const pl=document.createElement("div");pl.className="plan";
+   pl.innerHTML=planTomorrow().map((x,i,a)=>'<div class="prow'+(i===a.length-1?' last':'')+'"><span>'+hm(x[0])+'</span>'+x[1]+'</div>').join('');W.appendChild(pl);
    const m=document.createElement("button");m.className="modif";m.textContent="Modifier";m.onclick=()=>{night={day:""};put("matin-nuit",night);markPlanned(false);render()};W.appendChild(m)}
   else{W.className="wake";W.innerHTML='<div class="wl">DEMAIN '+hm(tb)+'</div><div class="wt">on règle demain</div>';
    const sr=document.createElement("div");sr.className="schrow";
