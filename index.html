@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.12 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min, option chien +20 min -->
+<!-- Le matin de LJ · v1.13 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min, option chien +20 min -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -61,10 +61,14 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 .cmd.late{color:var(--warn)}
 .cmd.celeb{font-size:76px;animation:blink .7s ease-in-out 5}
 @keyframes blink{50%{opacity:.2}}
-.lag{display:inline-block;margin-top:12px;padding:8px 16px;border-radius:999px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;min-height:0}
+.lag{display:inline-flex;align-items:baseline;gap:10px;margin-top:14px;padding:6px 20px 8px;transform:skewX(-12deg);border-radius:6px;font-variant-numeric:tabular-nums}
 .lag:empty{display:none}
-.lag.ok{background:var(--go-soft);color:var(--go)}
-.lag.late{background:#ff9f43;color:#2a1600}
+.lag b{display:inline-block;transform:skewX(12deg);font-size:44px;font-weight:700;font-style:italic;line-height:1;letter-spacing:-1px}
+.lag i{display:inline-block;transform:skewX(12deg);font-style:normal;font-size:12px;font-weight:700;letter-spacing:2px}
+.lag.ok{background:#16c25a;color:#04240f}
+.lag.late{background:#ff3b30;color:#fff}
+.lag.late b{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.75}}
 .cmdsub{font-size:18px;margin-top:8px;color:var(--text)}
 .enc{font-size:15px;margin-top:6px;color:var(--muted);min-height:20px}
 .wake{background:var(--go);color:var(--go-ink);border-radius:20px;padding:18px;margin-bottom:12px;text-align:center}
@@ -408,9 +412,9 @@ function tick(){const d=new Date(),n=nowMin(),c=cur();
  if(!TEST||true){const ns=nowSec();
   if(!evening()&&schoolFor(new Date())&&c!==-1&&!(c==="w"&&n<off())){
    const dlS=(c==="w"?off():dl(c))*60,diff=ns-dlS;
-   if(c==="w"||diff>0){const s=Math.max(0,diff);lg=(c==="w"?"Réveil passé de ":"À rattraper : ")+mmss(s);lc="late"}
-   else{lg="Marge : "+mmss(-diff);lc="ok"}}}
- LG.textContent=lg;LG.className="lag "+lc;
+   if(c==="w"||diff>0){const s=Math.max(0,diff);lg="<i>"+(c==="w"?"RÉVEIL":"RETARD")+"</i><b>−"+mmss(s)+"</b>";lc="late"}
+   else{lg="<i>AVANCE</i><b>+"+mmss(-diff)+"</b>";lc="ok"}}}
+ if(LG.innerHTML!==lg)LG.innerHTML=lg;LG.className="lag "+lc;
  setSky(skyStage(c,n));
  const C=$("cmd"),cls="cmd"+(late?" late":"")+(celeb?" celeb":"");
  C.textContent=cmd;if(C.className!==cls)C.className=cls;
