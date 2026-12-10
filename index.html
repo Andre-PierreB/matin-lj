@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.9 (9/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min -->
+<!-- Le matin de LJ · v1.10 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -61,6 +61,10 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 .cmd.late{color:var(--warn)}
 .cmd.celeb{font-size:76px;animation:blink .7s ease-in-out 5}
 @keyframes blink{50%{opacity:.2}}
+.lag{display:inline-block;margin-top:12px;padding:8px 16px;border-radius:999px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;min-height:0}
+.lag:empty{display:none}
+.lag.ok{background:var(--go-soft);color:var(--go)}
+.lag.late{background:#ff9f43;color:#2a1600}
 .cmdsub{font-size:18px;margin-top:8px;color:var(--text)}
 .enc{font-size:15px;margin-top:6px;color:var(--muted);min-height:20px}
 .wake{background:var(--go);color:var(--go-ink);border-radius:20px;padding:18px;margin-bottom:12px;text-align:center}
@@ -158,6 +162,7 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 <section class="hero">
 <div class="date" id="date"></div>
 <div class="clock" id="clock"></div>
+<div class="lag" id="lag"></div>
 <div class="cmd" id="cmd"></div>
 <div class="cmdsub" id="cmdsub"></div>
 <div class="enc" id="enc"></div>
@@ -182,8 +187,8 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 <script>
 const STEPS=[
  {t:0, l:"Douche", chrono:true},
- {t:10,l:"Habillage",cmd:["On s'habille","Tenue du jour"],sub:"slip compris",towel:true},
- {t:20,l:"Petit-déj",cmd:["Petit-déj, le carburant","À table"],sub:"pense aux vitamines"},
+ {t:10,l:"Habillage",cmd:["On s'habille","Tenue du jour"],sub:"slip compris",after:"Essuie sur le radiateur"},
+ {t:20,l:"Petit-déj",after:"Lait au frigo",cmd:["Petit-déj, le carburant","À table"],sub:"pense aux vitamines"},
  {t:30,l:"Dents et petit coup de déo",cmd:["Brossage de dents","Sourire étincelant en cours"],sub:["+ un coup de déo, ton voisin de banc te remerciera","+ déo, pour la paix dans le tram","+ déo, tes aisselles disent merci"]},
  {t:35,l:"Départ",cmd:["Et c'est parti","Direction l'école"]}
 ];
@@ -255,8 +260,8 @@ function prevSchool(){const d=new Date();for(let k=1;k<=7;k++){d.setDate(d.getDa
 function beep(n){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*.35;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)}}catch(e){}}
 function cur(){if(done.w==null)return "w";for(let i=0;i<STEPS.length;i++)if(done[i]==null)return i;return -1}
 let towelPend=false;
-function markDone(i){keepAwake();if(STEPS[i].towel&&!towelPend){towelPend=true;render();return}
- if(STEPS[i].towel)towelPend=false;
+function markDone(i){keepAwake();if(STEPS[i].after&&towelPend!==i){towelPend=i;render();return}
+ towelPend=false;
  done[i]=nowMin();let big,shower=null;
  if(STEPS[i].chrono){if(ph===2){const dur=Math.floor((Date.now()-tPh)/1000);big=mmss(dur);shower=dur<=showerLen;if(shower&&stats.day!==today()){stats.showerOk++;stats.day=today();put("matin-stats",stats);if(stats.showerOk>=10)unlock("douche10")}}else big="OK";clearInterval(timer);timer=null;ph=0}
  if(i===STEPS.length-1&&streak.day!==today()){streak={n:done[i]<=dl(i)?streak.n+1:0,day:today()};put("matin-serie",streak);newRec="";bump("onTime",streak.n);unlock("premier");if(streak.n>=5)unlock("heure5");if(streak.n>=20)unlock("heure20");if(dl(i)-done[i]>=10)unlock("avance10")}
@@ -292,6 +297,8 @@ let celeb=null,celebT=null;
 const YAY=["Yes !","Bien joué.","Propre.","Ça, c'est fait.","Respect.","Tu gères grave.","Le chat applaudit.","Niveau débloqué.","Même le grille-pain est impressionné.","Classe internationale.","Une légende est née."];
 function celebrate(big,small,late){clearTimeout(celebT);celeb={big,small,late,yay:YAY[Math.floor(Math.random()*YAY.length)]};
  celebT=setTimeout(()=>{celeb=null;render()},4500)}
+let lastBeep=-1;
+function tick1(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=1200;o.connect(g);g.connect(actx.destination);const t=actx.currentTime;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.start(t);o.stop(t+.09)}catch(e){}}
 let ph=0,tPh=0,showerLen=SHOWER;
 const PH=["Ouvre l'eau","Ça chauffe","Douche"];
 function setPh(n){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
@@ -302,6 +309,7 @@ function runTimer(){clearInterval(timer);let e=false;
   if(ph===1){if(s>=HEAT){beep(1);setPh(2);return}if(c)c.textContent=mmss(s);return}
   if(!c)return;
   const r=showerLen-s;
+  if(r>0&&r<=60){const gap=r>30?10:r>15?5:r>5?2:1;if(r!==lastBeep&&r%gap===0){lastBeep=r;tick1()}}
   if(r>=0){c.textContent=mmss(r);c.className="ctime"}
   else{if(!e){e=true;beep(3)}c.textContent="+"+mmss(-r);c.className="ctime over"}},250)}
 function render(){
@@ -333,7 +341,7 @@ function render(){
  const L=$("list");L.innerHTML="";const c=cur();const off_=!schoolFor(new Date())||evening();L.style.display=off_?"none":"";$("bsch").style.display=off_?"none":"";
  STEPS.forEach((s,i)=>{
   const el=document.createElement("div");el.className="step"+(i===c?" cur":"")+(done[i]!=null?" done":"")+(i===c&&s.chrono?" hasc":"");
-  const lab=s.chrono&&i===c?PH[ph]:s.towel&&i===c&&towelPend?"Essuie sur le radiateur":s.l;
+  const lab=s.chrono&&i===c?PH[ph]:s.after&&i===c&&towelPend===i?s.after:s.l;
   el.innerHTML='<span class="st">'+hm(off()+s.t)+'</span><span class="sl">'+lab+(i<STEPS.length-1?'<span>fini avant '+hm(dl(i))+'</span>':'')+'</span>';
   if(done[i]!=null){const d=dl(i)-done[i],t=document.createElement("span");t.className="tag "+(d>=0?"ok":"late");t.textContent=d>0?"+"+d+" min":d===0?"Pile":(-d)+" min de retard";el.appendChild(t)}
   else if(!(s.chrono&&i===c&&ph<2)){const b=document.createElement("button");b.className=i===c?"go":"ghost";b.textContent="Fait";b.onclick=()=>markDone(i);el.appendChild(b)}
@@ -371,12 +379,17 @@ function tick(){const d=new Date(),n=nowMin(),c=cur();
  else if(!schoolFor(new Date())){cmd="Grasse mat' autorisée";sub="pas d'école aujourd'hui"}
  else if(c===-1){cmd=pick(HERO.done,0);enc=pick(ENC.done,0)}
  else if(c==="w"){if(n<off()){cmd=""}else{cmd=pick(HERO.wake,0);sub="pieds par terre direct";late=n>off()}}
- else{const s=STEPS[c],left=dl(c)-n;cmd=s.chrono?pick(HERO.ph[ph],0):s.towel&&towelPend?"Essuie sur le radiateur":pick(s.cmd,c);sub=s.chrono?HERO.phsub[ph]:s.towel&&towelPend?"":Array.isArray(s.sub)?pick(s.sub,0):s.sub||"";
+ else{const s=STEPS[c],left=dl(c)-n;cmd=s.chrono?pick(HERO.ph[ph],0):s.after&&towelPend===c?s.after:pick(s.cmd,c);sub=s.chrono?HERO.phsub[ph]:s.after&&towelPend===c?"":Array.isArray(s.sub)?pick(s.sub,0):s.sub||"";
   late=left<0;
-  const t=late?(-left)+" min de retard":"encore "+left+" min";
-  sub=sub?sub+" · "+t:t;
   enc=pick(late?ENC.late:ENC.ok,c)}
  if(celeb){cmd=celeb.big;sub=celeb.small;enc=newRec||celeb.yay;late=celeb.late}
+ const LG=$("lag");let lg="",lc="";
+ if(!TEST||true){const ns=nowSec();
+  if(!evening()&&schoolFor(new Date())&&c!==-1&&!(c==="w"&&n<off())){
+   const dlS=(c==="w"?off():dl(c))*60,diff=ns-dlS;
+   if(c==="w"||diff>0){const s=Math.max(0,diff);lg=(c==="w"?"Réveil passé de ":"À rattraper : ")+mmss(s);lc="late"}
+   else{lg="Marge : "+mmss(-diff);lc="ok"}}}
+ LG.textContent=lg;LG.className="lag "+lc;
  setSky(skyStage(c,n));
  const C=$("cmd"),cls="cmd"+(late?" late":"")+(celeb?" celeb":"");
  C.textContent=cmd;if(C.className!==cls)C.className=cls;
