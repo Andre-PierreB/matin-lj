@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.10 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min -->
+<!-- Le matin de LJ · v1.11 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min, option chien +20 min -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -185,7 +185,7 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 <button class="reset" id="reset">Recommencer la matinée</button>
 </main>
 <script>
-const STEPS=[
+let STEPS=[
  {t:0, l:"Douche", chrono:true},
  {t:10,l:"Habillage",cmd:["On s'habille","Tenue du jour"],sub:"slip compris",after:"Essuie sur le radiateur"},
  {t:20,l:"Petit-déj",after:"Lait au frigo",cmd:["Petit-déj, le carburant","À table"],sub:"pense aux vitamines"},
@@ -234,12 +234,21 @@ const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 const today=()=>new Date().toDateString();
 let pdj=false;
-const routineLen=()=>35+(pdj?5:0);
-function applyRoutine(){const pd=pdj?15:10;STEPS[2].t=20;STEPS[3].t=20+pd;STEPS[4].t=25+pd;STEPS[2].sub=pdj?"mode tranquille, pense aux vitamines":"pense aux vitamines"}
+const BASE=STEPS.slice();
+const DOG={l:"Promenade du chien",cmd:["Balade du chien","Le chien t'attend"],sub:["il compte sur toi","laisse, sac, c'est parti"]};
+let dog={day:""};
+const dogFor=d=>maman&&dog.day===ymd(d);
+const routineLen=d=>35+(pdj?5:0)+(dogFor(d||new Date())?20:0);
+function applyRoutine(){const pd=pdj?15:10,dg=dogFor(new Date());
+ STEPS=BASE.slice(0,4);if(dg)STEPS.push(DOG);STEPS.push(BASE[4]);
+ STEPS[2].t=20;STEPS[3].t=20+pd;if(dg)STEPS[4].t=25+pd;STEPS[STEPS.length-1].t=25+pd+(dg?20:0);
+ STEPS[2].sub=pdj?"mode tranquille, pense aux vitamines":"pense aux vitamines"}
+const dogTomorrow=()=>dog.day===ymd(tmrw());
+function toggleDog(){dog=dogTomorrow()?{day:""}:{day:ymd(tmrw())};put("matin-chien",dog);render()}
 let maman=false;
 const homeShift=()=>maman?-5:0;
 const off=()=>base+(papa&&!maman?10:0)+30-routineLen()+homeShift();
-function setHome(m){maman=m;put("matin-maison",m?"maman":"papa");document.body.classList.toggle("maman",m);skyNow=-1;render()}
+function setHome(m){maman=m;put("matin-maison",m?"maman":"papa");document.body.classList.toggle("maman",m);skyNow=-1;applyRoutine();render()}
 const dl=i=>off()+(i<STEPS.length-1?STEPS[i+1].t:STEPS[i].t);
 let TEST=null;try{TEST=JSON.parse(localStorage.getItem("matin-test")||"null")}catch(e){}
 const pk=k=>TEST?"t-"+k:k;
@@ -248,7 +257,7 @@ const put=(k,v)=>{try{localStorage.setItem(pk(k),JSON.stringify(v))}catch(e){}};
 function startTest(){const n=nowMin();try{localStorage.setItem("matin-test",JSON.stringify({start:n}));Object.keys(localStorage).filter(k=>k.startsWith("t-")).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
 function stopTest(){try{Object.keys(localStorage).filter(k=>k.startsWith("t-")).forEach(k=>localStorage.removeItem(k));localStorage.removeItem("matin-test")}catch(e){}location.reload()}
 function save(){put("matin",{done,ph,tPh,showerLen,day:today()})}
-function load(){sched=get("matin-jours",sched);streak=get("matin-serie",streak);jump=get("matin-saut",jump);rec=get("matin-records",rec);night=get("matin-nuit",night);plan=get("matin-papa",plan);sch=get("matin-ecole",sch);pdj=!!get("matin-pdj",false);applyRoutine();med=get("matin-medailles",med);stats=get("matin-stats",stats);hist=get("matin-hist",hist);papa=plan.day===ymd(new Date());maman=get("matin-maison","papa")==="maman";document.body.classList.toggle("maman",maman);
+function load(){sched=get("matin-jours",sched);streak=get("matin-serie",streak);jump=get("matin-saut",jump);rec=get("matin-records",rec);night=get("matin-nuit",night);plan=get("matin-papa",plan);sch=get("matin-ecole",sch);pdj=!!get("matin-pdj",false);dog=get("matin-chien",dog);med=get("matin-medailles",med);stats=get("matin-stats",stats);hist=get("matin-hist",hist);papa=plan.day===ymd(new Date());maman=get("matin-maison","papa")==="maman";document.body.classList.toggle("maman",maman);applyRoutine();
  const s=get("matin",null);if(s&&s.day===today()){done=s.done||{};if(s.ph){ph=s.ph;tPh=s.tPh;showerLen=s.showerLen||SHOWER}}
  const v=schoolFor(new Date());if(v)base=v;
  if(missed(streak.day,"d"))streak.n=0;
@@ -289,7 +298,7 @@ function schoolFor(d){if(TEST&&ymd(d)===ymd(new Date()))return TEST.start-30+rou
 function schTomorrow(){const t=ymd(tmrw());return sch.day===t?sch:{day:t,base:sched[tmrw().getDay()]||0,f:0}}
 function setSchool(v){const s=schTomorrow();sch={day:s.day,base:v,f:s.f};put("matin-ecole",sch);render()}
 function addFourche(k){const s=schTomorrow();sch={day:s.day,base:s.base,f:Math.max(0,Math.min(3,(s.f||0)+k))};put("matin-ecole",sch);render()}
-function tomorrowBase(){const v=schoolFor(tmrw());return v?v+(papaTomorrow()&&!maman?10:0)+30-routineLen()+homeShift():0}
+function tomorrowBase(){const v=schoolFor(tmrw());return v?v+(papaTomorrow()&&!maman?10:0)+30-routineLen(tmrw())+homeShift():0}
 function togglePdj(){pdj=!pdj;put("matin-pdj",pdj);applyRoutine();render()}
 const NIGHT=["Le lit t'attend, il a été sage.","Recharge les batteries.","Demain, on bat le record.","Mode veille activé."];
 function setNight(){night={day:today()};put("matin-nuit",night);markPlanned(true);celebrate("C'est calé",isNight()?"bonne nuit":"bonne soirée",false);celeb.yay=isNight()?NIGHT[Math.floor(Math.random()*NIGHT.length)]:"Profite de ta soirée.";render()}
@@ -317,7 +326,7 @@ function render(){
  const W=$("wake"),tb=tomorrowBase();
  if(evening()&&tb){const st=schTomorrow();
   if(night.day===today()){W.className="wake set";
-   const parts=["École "+hm(schoolFor(tmrw())+70)];if(pdj)parts.push("petit-déj tranquille");if(st.f)parts.push("fourche +"+st.f+"h");if(papaTomorrow()&&!maman)parts.push("Papa à Dries");parts.push(maman?"chez maman":"chez papa");
+   const parts=["École "+hm(schoolFor(tmrw())+70)];if(pdj)parts.push("petit-déj tranquille");if(maman&&dogTomorrow())parts.push("promenade du chien");if(st.f)parts.push("fourche +"+st.f+"h");if(papaTomorrow()&&!maman)parts.push("Papa à Dries");parts.push(maman?"chez maman":"chez papa");
    W.innerHTML='<div class="ok">&#10003;</div><div class="wl">C\'est calé</div><div class="wt">Réveil '+hm(tb)+' · '+parts.join(' · ')+'</div>';
    const m=document.createElement("button");m.className="modif";m.textContent="Modifier";m.onclick=()=>{night={day:""};put("matin-nuit",night);markPlanned(false);render()};W.appendChild(m)}
   else{W.className="wake";W.innerHTML='<div class="wl">DEMAIN '+hm(tb)+'</div><div class="wt">on règle demain</div>';
@@ -332,7 +341,9 @@ function render(){
    pb.textContent=papaUsed()?"Dries : pris cette semaine":papaTomorrow()?"Dries +10 min":"Papa à Dries ?";
    pb.onclick=togglePapa;fr.appendChild(pb)}W.appendChild(fr);
    const fr2=document.createElement("div");fr2.className="schrow minirow";
-   const pj=document.createElement("button");pj.className="papab"+(pdj?" on":"");pj.textContent=pdj?"Petit-déj tranquille · 15 min":"Petit-déj tranquille ?";pj.onclick=togglePdj;fr2.appendChild(pj);W.appendChild(fr2);
+   const pj=document.createElement("button");pj.className="papab"+(pdj?" on":"");pj.textContent=pdj?"Petit-déj tranquille · 15 min":"Petit-déj tranquille ?";pj.onclick=togglePdj;fr2.appendChild(pj);
+   if(maman){const dg=document.createElement("button");dg.className="papab"+(dogTomorrow()?" on":"");dg.textContent=dogTomorrow()?"Chien · +20 min":"Promenade du chien ?";dg.onclick=toggleDog;fr2.appendChild(dg)}
+   W.appendChild(fr2);
    const b=document.createElement("button");b.className="confirm";b.textContent="Réveil mis à "+hm(tb);b.onclick=setNight;W.appendChild(b)}}
  else if(!schoolFor(new Date())||evening()){W.className="";W.innerHTML=""}
  else if(done.w==null){W.className="wake";W.innerHTML='<div class="wl">RÉVEIL '+hm(off())+'</div>';
