@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.16 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min, option chien +20 min -->
+<!-- Le matin de LJ · v1.17 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min, option chien +20 min ; numéro aussi affiché dans la roue crantée (.ver) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -152,6 +152,7 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 .reset{display:block;margin:10px auto 0;background:transparent;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 .set{background:var(--card);border-radius:16px;padding:8px 16px;margin:10px 0 16px}
 .set.hide{display:none}
+.ver{text-align:center;font-size:12px;color:var(--muted);margin:2px 0 6px}
 .testb{display:block;width:100%;margin:12px 0 8px;border:1px dashed var(--line);background:transparent;color:var(--text);font:inherit;font-size:15px;padding:12px;border-radius:12px;cursor:pointer}
 .testbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ff9f43;color:#2a1600;font-weight:500;font-size:14px;padding:8px 12px;border-radius:12px;margin:8px 0}
 .testbar button{border:0;background:#2a1600;color:#ff9f43;font:inherit;font-weight:700;padding:6px 12px;border-radius:8px;cursor:pointer}
@@ -166,7 +167,7 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 <div class="sky" id="sky"></div>
 <main>
 <div class="bar"><span>Le matin de <b>LJ</b></span><div class="home"><button id="hpapa">Chez papa</button><button id="hmaman">Chez maman</button></div><button class="icon" id="gear" aria-label="Réglages">&#9881;</button></div>
-<div class="set hide" id="set"><h2>Horaire de chaque jour</h2><div id="days"></div><button class="testb" id="resetstats">Remettre les séries, records et médailles à zéro</button><button class="testb" id="testb">Tester une matinée (sans toucher aux stats)</button></div>
+<div class="set hide" id="set"><h2>Horaire de chaque jour</h2><div id="days"></div><button class="testb" id="resetstats">Remettre les séries, records et médailles à zéro</button><button class="testb" id="testb">Tester une matinée (sans toucher aux stats)</button><div class="ver">v1.17</div></div>
 <div class="testbar" id="testbar" style="display:none">Mode test · rien n'est compté <button id="testx">Quitter</button></div>
 <section class="hero">
 <div class="date" id="date"></div>
