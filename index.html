@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Le matin de LJ · v1.13 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min, option chien +20 min -->
+<!-- Le matin de LJ · v1.14 (10/12/2026) · page unique, données dans le localStorage du téléphone ; mode test = clés préfixées "t-" ; une série ne casse que sur un jour programmé la veille ; chez maman = rose, départ -5 min, option chien +20 min -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -65,8 +65,10 @@ main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16
 .lag:empty{display:none}
 .lag b{display:inline-block;transform:skewX(12deg);font-size:44px;font-weight:700;font-style:italic;line-height:1;letter-spacing:-1px}
 .lag i{display:inline-block;transform:skewX(12deg);font-style:normal;font-size:12px;font-weight:700;letter-spacing:2px}
-.lag.ok{background:#16c25a;color:#04240f}
-.lag.late{background:#ff3b30;color:#fff}
+.lag{background:rgba(10,12,16,.82);border:1px solid rgba(255,255,255,.14)}
+.lag i{color:#9aa0aa}
+.lag.ok b{color:#2fe06e}
+.lag.late b{color:#ff4a3d}
 .lag.late b{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.75}}
 .cmdsub{font-size:18px;margin-top:8px;color:var(--text)}
@@ -412,8 +414,8 @@ function tick(){const d=new Date(),n=nowMin(),c=cur();
  if(!TEST||true){const ns=nowSec();
   if(!evening()&&schoolFor(new Date())&&c!==-1&&!(c==="w"&&n<off())){
    const dlS=(c==="w"?off():dl(c))*60,diff=ns-dlS;
-   if(c==="w"||diff>0){const s=Math.max(0,diff);lg="<i>"+(c==="w"?"RÉVEIL":"RETARD")+"</i><b>−"+mmss(s)+"</b>";lc="late"}
-   else{lg="<i>AVANCE</i><b>+"+mmss(-diff)+"</b>";lc="ok"}}}
+   if(c==="w"||diff>0){const s=Math.max(0,diff);lg="<i>"+(c==="w"?"RÉVEIL":"RETARD")+"</i><b>+"+mmss(s)+"</b>";lc="late"}
+   else{lg="<i>AVANCE</i><b>−"+mmss(-diff)+"</b>";lc="ok"}}}
  if(LG.innerHTML!==lg)LG.innerHTML=lg;LG.className="lag "+lc;
  setSky(skyStage(c,n));
  const C=$("cmd"),cls="cmd"+(late?" late":"")+(celeb?" celeb":"");
